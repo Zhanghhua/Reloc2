@@ -15,13 +15,13 @@ jobs:
         with:
           name: Reloc-unsigned-ipa
           path: wifi
-          run-id: 51808871308
+          run-id: 51816384792
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/download-artifact@v4
         with:
           name: Reloc-vpn-unsigned-ipa
           path: vpn
-          run-id: 51811870212
+          run-id: 51816724057
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Create release
         env:
@@ -30,6 +30,8 @@ jobs:
           ls -la wifi vpn
           cat > notes.md <<'NOTES'
           ## Reloc2 iOS 未签名 IPA（Wi-Fi 版 + VPN 版）
+
+          本版修复 CFBundleExecutable 缺失导致的安装报错「应用未指定主可执行文件名」。
 
           两个附件都是**未签名 IPA**，不能直接安装，需自行签名后使用。
 
@@ -51,4 +53,4 @@ jobs:
 
           源码分支：Wi-Fi 版在 ios-ipa 分支（ios/ 目录），VPN 版在 ios-vpn 分支（ios-vpn/ 目录）。
           NOTES
-          gh release create ios-ipa-v1 wifi/Reloc-unsigned.ipa vpn/Reloc-vpn-unsigned.ipa --repo Zhanghhua/Reloc2 --target ios-vpn --title "Reloc2 iOS 未签名 IPA v1（Wi-Fi版 + VPN版）" --notes-file notes.md --latest
+          gh release create ios-ipa-v1.1 wifi/Reloc-unsigned.ipa vpn/Reloc-vpn-unsigned.ipa --repo Zhanghhua/Reloc2 --target ios-vpn --title "Reloc iOS套壳IPA v1.1（修复安装报错）" --notes-file notes.md
