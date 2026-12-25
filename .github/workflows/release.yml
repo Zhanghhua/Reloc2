@@ -1,0 +1,51 @@
+name: Publish IPA Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Reloc-unsigned-ipa
+          path: wifi
+          run-id: 51808871308
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Reloc-vpn-unsigned-ipa
+          path: vpn
+          run-id: 51811870212
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -la wifi vpn
+          cat > notes.md <<'NOTES'
+          ## Reloc2 iOS 未签名 IPA（Wi-Fi 版 + VPN 版）
+
+          两个附件都是**未签名 IPA**，不能直接安装，需自行签名后使用。
+
+          ### Reloc-unsigned.ipa（Wi-Fi 代理版）
+          - 免费 Apple ID 自签可用，**7 天到期**，到期需重新签名安装。
+          - 使用时在 Wi-Fi 设置里手动配置代理：服务器 127.0.0.1，端口 8463，认证关闭；选点页在 App 内打开。
+          - 仅 Wi-Fi 下生效，蜂窝网络不生效；App 切后台后代理可能中断，刷新定位期间请勿锁屏太久。
+          - 用完记得把 Wi-Fi 代理改回关闭。
+
+          ### Reloc-vpn-unsigned.ipa（VPN 版）
+          - 带 Packet Tunnel 扩展，不用手动改 Wi-Fi 代理，Wi-Fi 与蜂窝下都生效，扩展由系统常驻。
+          - 需要 NetworkExtension 权限（entitlement），**免费 Apple ID 自签带不了这个权限**，装得上但 VPN 起不来。
+          - 可用方式：付费开发者账号签名（需给 App ID 开 Network Extensions + App Groups），或巨魔 TrollStore 安装（系统版本需支持）。
+
+          ### 共同限制
+          - 仅修改 Wi-Fi / 基站网络定位，不是 GPS 定位。
+          - 本工具利用的漏洞（CVE-2026-114015）**自 iOS 27.3.1 起已被修复**，升级到 27.3.1 或更高版本后不可用；请勿升级系统。
+          - 仅限自己拥有或获授权的设备与网络使用。
+
+          源码分支：Wi-Fi 版在 ios-ipa 分支（ios/ 目录），VPN 版在 ios-vpn 分支（ios-vpn/ 目录）。
+          NOTES
+          gh release create ios-ipa-v1 wifi/Reloc-unsigned.ipa vpn/Reloc-vpn-unsigned.ipa --repo Zhanghhua/Reloc2 --target ios-vpn --title "Reloc2 iOS 未签名 IPA v1（Wi-Fi版 + VPN版）" --notes-file notes.md --latest
