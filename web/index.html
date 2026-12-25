@@ -3,435 +3,242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Reloc">
-<meta name="format-detection" content="telephone=no">
-<title>Reloc(SSL By Pass) · 选点</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%93%8D%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/>
+<title>Reloc · 选点</title>
 <style>
-:root {
-  --blue: #007aff;
-  --green: #34c759;
-  --red: #ff3b30;
-  --orange: #ff9500;
-  --gray: #8e8e93;
-  --bg: #f2f2f7;
-  --card: #ffffff;
-  --text: #1c1c1e;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-header {
-  padding: 18px 16px 10px;
-  max-width: 640px;
-  margin: 0 auto;
-}
-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-header p { margin-top: 4px; font-size: 12px; color: var(--gray); }
-#map { height: 42vh; min-height: 240px; width: 100%; background: #dfe3ea; }
-#mapFallback {
-  display: none;
-  padding: 18px 16px;
-  font-size: 13px;
-  color: var(--gray);
-  background: #e8eaf0;
-  text-align: center;
-}
-main { max-width: 640px; margin: 0 auto; padding: 14px 16px 28px; }
-.card {
-  background: var(--card);
-  border-radius: 14px;
-  padding: 16px;
-  margin-bottom: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
-}
-.card h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
-.search-row { display: flex; gap: 8px; margin-bottom: 12px; }
-.search-row input {
-  flex: 1;
-  min-width: 0;
-  padding: 11px 12px;
-  border: 1px solid #d1d1d6;
-  border-radius: 10px;
-  font-size: 15px;
-  outline: none;
-  background: #fff;
-}
-.search-row input:focus { border-color: var(--blue); }
-.btn {
-  border: none;
-  border-radius: 10px;
-  padding: 11px 14px;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: transform .08s ease, opacity .15s ease;
-  white-space: nowrap;
-}
-.btn:active { transform: scale(.97); opacity: .85; }
-.btn.primary { background: var(--blue); color: #fff; }
-.btn.secondary { background: #e5e5ea; color: #1c1c1e; }
-.btn.ghost { background: #eef4ff; color: var(--blue); }
-.btn.danger { background: #ffeceb; color: var(--red); }
-.btn:disabled { opacity: .5; cursor: default; }
-.coords-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.coords-grid label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--gray);
-}
-.coords-grid input {
-  width: 100%;
-  padding: 10px 11px;
-  border: 1px solid #d1d1d6;
-  border-radius: 10px;
-  font-size: 15px;
-  font-family: "SF Mono", ui-monospace, Menlo, monospace;
-  outline: none;
-  background: #fff;
-  color: var(--text);
-  -webkit-appearance: none;
-  appearance: none;
-}
-.coords-grid input:focus { border-color: var(--blue); }
-.actions { display: flex; flex-direction: column; gap: 8px; }
-.actions .row { display: flex; gap: 8px; }
-.actions .row .btn { flex: 1; }
-.status {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--bg);
-  font-size: 13px;
-  line-height: 1.5;
-  color: #3a3a3c;
-  word-break: break-word;
-}
-.status.ok { background: #eaf9ee; color: #1d7a35; }
-.status.warn { background: #fff5e5; color: #9a5b00; }
-.status.err { background: #ffeceb; color: #b3261e; }
-.note { font-size: 13px; color: #3a3a3c; line-height: 1.65; }
-.note ul { padding-left: 18px; }
-.note li { margin-bottom: 4px; }
-.note .warn-line { color: #b3261e; font-weight: 500; }
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 34px;
-  transform: translate(-50%, 12px);
-  max-width: 88vw;
-  padding: 10px 18px;
-  border-radius: 20px;
-  background: rgba(0, 0, 0, .82);
-  color: #fff;
-  font-size: 14px;
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .22s ease, transform .22s ease;
-  z-index: 9999;
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
-@media (max-width: 380px) {
-  .coords-grid { grid-template-columns: 1fr; }
-  #map { height: 36vh; min-height: 210px; }
-}
+:root{--blue:#007aff;--red:#ff3b30;--gray:#8e8e93;--bg:#f2f2f7;--text:#1c1c1e}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC",sans-serif;background:var(--bg);color:var(--text)}
+header{padding:16px;max-width:640px;margin:0 auto}
+header h1{font-size:21px}header p{margin-top:3px;font-size:12px;color:var(--gray)}
+#mapWrap{position:relative;height:44vh;min-height:260px;background:#e3e8ef;overflow:hidden;touch-action:none}
+#map{position:absolute;inset:0;cursor:grab}
+#map img{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none;-webkit-user-drag:none}
+#grid{position:absolute;inset:0;background-image:linear-gradient(#c9d2de 1px,transparent 1px),linear-gradient(90deg,#c9d2de 1px,transparent 1px);background-size:64px 64px;pointer-events:none}
+#marker{position:absolute;width:30px;height:30px;margin:-28px 0 0 -15px;pointer-events:none;display:none;z-index:5}
+#marker:before{content:"";position:absolute;left:5px;top:0;width:20px;height:20px;border-radius:50% 50% 50% 0;background:#ff3b30;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#marker:after{content:"";position:absolute;left:12px;top:7px;width:6px;height:6px;border-radius:50%;background:#fff}
+.zoom{position:absolute;left:10px;top:10px;z-index:6;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.zoom button{width:38px;height:38px;border:none;background:#fff;font-size:20px}
+.zoom button+button{border-top:1px solid #ddd}
+#tileHint{position:absolute;right:8px;bottom:8px;z-index:6;background:rgba(255,255,255,.88);border-radius:6px;padding:3px 8px;font-size:11px;color:#555}
+main{max-width:640px;margin:0 auto;padding:14px 16px 28px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h2{font-size:15px;margin-bottom:8px}
+.search-row{display:flex;gap:8px;margin-bottom:10px}
+.search-row input{flex:1;min-width:0;padding:11px 12px;border:1px solid #d1d1d6;border-radius:10px;font-size:15px;outline:none}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.presets button{border:none;background:#eef4ff;color:var(--blue);border-radius:14px;padding:6px 12px;font-size:13px}
+.btn{border:none;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:500;white-space:nowrap}
+.btn:active{opacity:.8}.btn.primary{background:var(--blue);color:#fff}
+.btn.secondary{background:#e5e5ea}.btn.ghost{background:#eef4ff;color:var(--blue)}
+.btn.danger{background:#ffeceb;color:var(--red)}.btn.danger.armed{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5}
+.coords{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.coords label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--gray)}
+.coords input{width:100%;padding:10px 11px;border:1px solid #d1d1d6;border-radius:10px;font-size:15px;font-family:ui-monospace,Menlo,monospace;outline:none;-webkit-appearance:none}
+.actions{display:flex;flex-direction:column;gap:8px}.actions .row{display:flex;gap:8px}.actions .row .btn{flex:1}
+.status{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13px;line-height:1.5;word-break:break-word}
+.status.ok{background:#eaf9ee;color:#1d7a35}.status.warn{background:#fff5e5;color:#9a5b00}.status.err{background:#ffeceb;color:#b3261e}
+.note{font-size:13px;line-height:1.65}.note ul{padding-left:18px}
+.toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,12px);max-width:88vw;padding:10px 18px;border-radius:20px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;text-align:center;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
-<header>
-  <h1>Reloc(SSL By Pass) · 选点</h1>
-  <p>CVE-2026-114015 证书绕过 + Apple 网络定位坐标改写</p>
-</header>
-<div id="map"></div>
-<p id="mapFallback">地图组件加载失败，仍可在下方手动输入经纬度并保存。</p>
+<header><h1>Reloc · 选点</h1><p>点地图选位置，或搜索/手动输入经纬度（WGS84）</p></header>
+<div id="mapWrap">
+  <div id="grid"></div><div id="map"></div><div id="marker"></div>
+  <div class="zoom"><button id="zin" type="button">+</button><button id="zout" type="button">−</button></div>
+  <div id="tileHint">高德地图 · 点按选点，拖动平移，双指缩放</div>
+</div>
 <main>
-  <section class="card">
-    <div class="search-row">
-      <input id="searchInput" type="search" placeholder="搜索地点（如：深圳湾公园）" autocomplete="off" enterkeyhint="search">
-      <button id="searchBtn" class="btn secondary" type="button">搜索</button>
+<section class="card">
+  <div class="search-row">
+    <input id="searchInput" type="search" placeholder="搜索地点（如：东莞、深圳湾公园）" autocomplete="off" enterkeyhint="search">
+    <button id="searchBtn" class="btn secondary" type="button">搜索</button>
+  </div>
+  <div class="presets" id="presets"></div>
+  <div class="coords">
+    <label>纬度 lat（-90 ~ 90）<input id="latInput" type="number" inputmode="decimal" step="any" placeholder="23.020000"></label>
+    <label>经度 lon（-180 ~ 180）<input id="lonInput" type="number" inputmode="decimal" step="any" placeholder="113.750000"></label>
+    <label>精度（米）<input id="accInput" type="number" inputmode="numeric" step="1" min="1" value="25"></label>
+    <label>扰动半径（米，0=关闭）<input id="radiusInput" type="number" inputmode="decimal" step="1" min="0" value="0"></label>
+  </div>
+  <div class="actions">
+    <div class="row">
+      <button id="saveBtn" class="btn primary" type="button">储存到设备</button>
+      <button id="queryBtn" class="btn ghost" type="button">查询当前</button>
     </div>
-    <div class="coords-grid">
-      <label>纬度 (WGS84)
-        <input id="latInput" type="number" inputmode="decimal" step="any" min="-90" max="90" placeholder="22.544577">
-      </label>
-      <label>经度 (WGS84)
-        <input id="lonInput" type="number" inputmode="decimal" step="any" min="-180" max="180" placeholder="113.941140">
-      </label>
-      <label>精度（米）
-        <input id="accInput" type="number" inputmode="numeric" step="1" min="1" value="25">
-      </label>
-      <label>扰动半径（米，0=关闭）
-        <input id="radiusInput" type="number" inputmode="decimal" step="1" min="0" value="0">
-      </label>
-    </div>
-    <div class="actions">
-      <div class="row">
-        <button id="saveBtn" class="btn primary" type="button">储存到设备</button>
-        <button id="queryBtn" class="btn ghost" type="button">查询当前</button>
-      </div>
-      <button id="clearBtn" class="btn danger" type="button">清除 / 恢复真实定位</button>
-    </div>
-    <div id="status" class="status">正在读取设备状态…</div>
-  </section>
-
-  <section class="card note">
-    <h2>使用提示</h2>
-    <ul>
-      <li>保存后刷新定位：关闭「定位服务」→ 打开飞行模式（确认 Wi-Fi、蓝牙关闭）→ 等 10 秒 → 关闭飞行模式 → 等代理/VPN 恢复 → 重新打开「定位服务」。</li>
-      <li>Reloc 只修改 Apple 的 Wi-Fi / 基站网络定位，不是 GPS 硬件定位；室外 GPS 信号强时会回到真实位置。</li>
-      <li>保存的坐标写入运行本代理的设备；「清除」后恢复真实定位。</li>
-      <li class="warn-line">仅用于自己拥有或获授权的设备。iOS/iPadOS 27.3.1、18.7.13、17.7.12 起已修复 CVE-2026-114015，无法使用本工具。</li>
-    </ul>
-  </section>
+    <button id="clearBtn" class="btn danger" type="button">清除 / 恢复真实定位</button>
+  </div>
+  <div id="status" class="status">正在读取设备状态…</div>
+</section>
+<section class="card note"><h2>使用提示</h2><ul>
+  <li>保存后刷新定位：关「定位服务」→ 开飞行模式等 10 秒 → 关飞行模式 → 等代理/VPN 恢复 → 开「定位服务」。</li>
+  <li>只改 Wi-Fi/基站网络定位，不是 GPS；室外 GPS 强时会回真实位置。</li>
+  <li>「清除」点一次变红，再点一次确认，即恢复真实定位。</li>
+  <li>iOS 27.3.1 起漏洞已修复，勿升级系统。仅限自己或获授权的设备。</li>
+</ul></section>
 </main>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<div id="toast" class="toast"></div>
 <script>
-(function () {
-  'use strict';
-
-  var API = '/reloc-settings/save';
-
-  var latInput = document.getElementById('latInput');
-  var lonInput = document.getElementById('lonInput');
-  var accInput = document.getElementById('accInput');
-  var radiusInput = document.getElementById('radiusInput');
-  var searchInput = document.getElementById('searchInput');
-  var searchBtn = document.getElementById('searchBtn');
-  var saveBtn = document.getElementById('saveBtn');
-  var queryBtn = document.getElementById('queryBtn');
-  var clearBtn = document.getElementById('clearBtn');
-  var statusBox = document.getElementById('status');
-  var toastEl = document.getElementById('toast');
-  var toastTimer = null;
-
-  var hasMap = (typeof window.L !== 'undefined');
-  var map = null;
-  var marker = null;
-  var DEFAULT_LAT = 22.544577;
-  var DEFAULT_LON = 113.94114;
-
-  function toast(msg, ms) {
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 2600);
+(function(){
+'use strict';
+var API='/reloc-settings/save';
+var $=function(id){return document.getElementById(id)};
+var latInput=$('latInput'),lonInput=$('lonInput'),accInput=$('accInput'),radiusInput=$('radiusInput');
+var statusBox=$('status'),toastEl=$('toast'),toastTimer=null;
+function toast(m,ms){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){toastEl.classList.remove('show')},ms||2600)}
+function setStatus(t,c){statusBox.textContent=t;statusBox.className='status'+(c?' '+c:'')}
+function finite(v){return typeof v==='number'&&isFinite(v)}
+function parseNum(i){var r=String(i.value||'').trim().replace(',','.');return r===''?NaN:Number(r)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+/* ---- GCJ-02 <-> WGS84 (高德瓦片为 GCJ-02，保存须转回 WGS84) ---- */
+var PI=Math.PI,A=6378245.0,EE=0.00669342162296594323;
+function outChina(lat,lon){return lon<72.004||lon>137.8347||lat<0.8293||lat>55.8271}
+function tLat(x,y){var r=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x));r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;r+=(20*Math.sin(y*PI)+40*Math.sin(y/3*PI))*2/3;r+=(160*Math.sin(y/12*PI)+320*Math.sin(y*PI/30))*2/3;return r}
+function tLon(x,y){var r=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x));r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;r+=(20*Math.sin(x*PI)+40*Math.sin(x/3*PI))*2/3;r+=(150*Math.sin(x/12*PI)+300*Math.sin(x/30*PI))*2/3;return r}
+function wgs2gcj(lat,lon){if(outChina(lat,lon))return[lat,lon];var dLat=tLat(lon-105,lat-35),dLon=tLon(lon-105,lat-35),rad=lat/180*PI,m=1-EE*Math.sin(rad)*Math.sin(rad);dLat=dLat*180/((A*(1-EE))/(m*Math.sqrt(m))*PI);dLon=dLon*180/(A/Math.sqrt(m)*Math.cos(rad)*PI);return[lat+dLat,lon+dLon]}
+function gcj2wgs(lat,lon){if(outChina(lat,lon))return[lat,lon];var g=wgs2gcj(lat,lon);return[lat*2-g[0],lon*2-g[1]]}
+/* ---- 自研瓦片地图（无外部 JS/CSS 依赖） ---- */
+var wrap=$('mapWrap'),mapEl=$('map'),markerEl=$('marker');
+var center={lat:23.02,lon:113.75},zoom=11,sel=null; /* 默认东莞 */
+var tileErr=0,tileOk=0;
+function worldSize(){return 256*Math.pow(2,zoom)}
+function project(lat,lon){var s=worldSize(),x=(lon+180)/360*s,y=(0.5-Math.log((1+Math.sin(lat*PI/180))/(1-Math.sin(lat*PI/180)))/(4*PI))*s;return[x,y]}
+function unproject(x,y){var s=worldSize(),lon=x/s*360-180,n=PI-2*PI*y/s,lat=180/PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));return[clamp(lat,-85,85),((lon+540)%360)-180]}
+function render(){
+  var w=wrap.clientWidth,h=wrap.clientHeight,c=project(center.lat,center.lon);
+  var x0=c[0]-w/2,y0=c[1]-h/2,max=Math.pow(2,zoom),html='';
+  for(var tx=Math.floor(x0/256);tx<=Math.floor((x0+w)/256);tx++)
+   for(var ty=Math.floor(y0/256);ty<=Math.floor((y0+h)/256);ty++){
+     if(ty<0||ty>=max)continue;
+     var wx=((tx%max)+max)%max,s=1+(Math.abs(tx+ty)%4);
+     html+='<img alt="" draggable="false" src="https://webrd0'+s+'.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x='+wx+'&y='+ty+'&z='+zoom+'" style="left:'+(tx*256-x0)+'px;top:'+(ty*256-y0)+'px" onload="window.__tileOk&&__tileOk()" onerror="window.__tileErr&&__tileErr()">';
+   }
+  mapEl.innerHTML=html;
+  if(sel){var g=wgs2gcj(sel.lat,sel.lon),p=project(g[0],g[1]);markerEl.style.display='block';markerEl.style.left=(p[0]-x0)+'px';markerEl.style.top=(p[1]-y0)+'px'}
+  else markerEl.style.display='none';
+}
+window.__tileOk=function(){tileOk++};
+window.__tileErr=function(){if(++tileErr>6&&tileOk===0)$('tileHint').textContent='地图瓦片加载失败，仍可点按选点/搜索/手动输入'};
+function setSel(lat,lon,move){
+  if(!finite(lat)||!finite(lon))return;
+  lat=clamp(lat,-90,90);lon=((lon+540)%360)-180;
+  sel={lat:lat,lon:lon};
+  latInput.value=lat.toFixed(6);lonInput.value=lon.toFixed(6);
+  if(move){var g=wgs2gcj(lat,lon);center={lat:g[0],lon:g[1]}}
+  render();
+}
+var pointers={},drag=null,pinch=null,moved=0;
+wrap.addEventListener('pointerdown',function(e){wrap.setPointerCapture(e.pointerId);pointers[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;
+  var ids=Object.keys(pointers);
+  if(ids.length===1)drag={x:e.clientX,y:e.clientY};
+  if(ids.length===2){var a=pointers[ids[0]],b=pointers[ids[1]];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom};drag=null}
+});
+wrap.addEventListener('pointermove',function(e){
+  if(!pointers[e.pointerId])return;
+  pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+  var ids=Object.keys(pointers);
+  if(pinch&&ids.length===2){var a=pointers[ids[0]],b=pointers[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);
+    var nz=clamp(Math.round(pinch.z+Math.log2(d/pinch.d)),3,18);if(nz!==zoom){zoom=nz;render()}moved=99;return}
+  if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
+    if(moved>4){var c=project(center.lat,center.lon),p=unproject(c[0]-dx,c[1]-dy);center={lat:clamp(p[0],-85,85),lon:p[1]};drag={x:e.clientX,y:e.clientY};render()}}
+});
+function endPointer(e){
+  var wasDrag=moved>8,ids=Object.keys(pointers);
+  delete pointers[e.pointerId];
+  if(ids.length===1&&!wasDrag&&!pinch){
+    var r=wrap.getBoundingClientRect(),c=project(center.lat,center.lon);
+    var p=unproject(c[0]+(e.clientX-r.left-r.width/2),c[1]+(e.clientY-r.top-r.height/2));
+    var w=gcj2wgs(p[0],p[1]);setSel(w[0],w[1],false);toast('已选点，可点「储存到设备」');
   }
-
-  function setStatus(text, cls) {
-    statusBox.textContent = text;
-    statusBox.className = 'status' + (cls ? ' ' + cls : '');
-  }
-
-  function finite(v) { return typeof v === 'number' && isFinite(v); }
-
-  function parseNum(input) {
-    var raw = String(input.value || '').trim().replace(',', '.');
-    if (raw === '') return NaN;
-    return Number(raw);
-  }
-
-  function initMap() {
-    if (!hasMap) {
-      document.getElementById('map').style.display = 'none';
-      document.getElementById('mapFallback').style.display = 'block';
-      return;
+  if(Object.keys(pointers).length<2)pinch=null;
+  if(Object.keys(pointers).length===0)drag=null;
+}
+wrap.addEventListener('pointerup',endPointer);
+wrap.addEventListener('pointercancel',function(e){delete pointers[e.pointerId];drag=null;pinch=null});
+wrap.addEventListener('wheel',function(e){e.preventDefault();zoom=clamp(zoom+(e.deltaY<0?1:-1),3,18);render()},{passive:false});
+$('zin').addEventListener('click',function(){zoom=clamp(zoom+1,3,18);render()});
+$('zout').addEventListener('click',function(){zoom=clamp(zoom-1,3,18);render()});
+window.addEventListener('resize',render);
+function fromInputs(){var lat=parseNum(latInput),lon=parseNum(lonInput);
+  if(finite(lat)&&finite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180){sel={lat:lat,lon:lon};render()}}
+latInput.addEventListener('input',fromInputs);lonInput.addEventListener('input',fromInputs);
+/* ---- 预设城市 + 搜索 ---- */
+var PRESETS=[['东莞',23.0207,113.7518],['云浮云城',22.9151,112.0445],['深圳',22.5431,114.0579],['广州',23.1291,113.2644],['北京',39.9042,116.4074],['上海',31.2304,121.4737],['成都',30.5728,104.0668],['杭州',30.2741,120.1551]];
+PRESETS.forEach(function(p){var b=document.createElement('button');b.type='button';b.textContent=p[0];
+  b.addEventListener('click',function(){zoom=Math.max(zoom,11);setSel(p[1],p[2],true);toast('已选：'+p[0])});$('presets').appendChild(b)});
+function searchPlace(){
+  var q=$('searchInput').value.trim();if(!q)return toast('请输入要搜索的地点');
+  for(var i=0;i<PRESETS.length;i++)if(q.indexOf(PRESETS[i][0])>=0||PRESETS[i][0].indexOf(q)>=0){zoom=Math.max(zoom,11);setSel(PRESETS[i][1],PRESETS[i][2],true);return toast('已选：'+PRESETS[i][0])}
+  var btn=$('searchBtn');btn.disabled=true;btn.textContent='搜索中…';
+  var ctrl=('AbortController' in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},8000):null;
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-CN&q='+encodeURIComponent(q),ctrl?{signal:ctrl.signal}:{})
+   .then(function(r){if(!r.ok)throw 0;return r.json()})
+   .then(function(rs){if(!rs||!rs.length)return toast('未找到：'+q+'，可点地图选点',3200);
+     zoom=15;setSel(Number(rs[0].lat),Number(rs[0].lon),true);toast('已选择：'+String(rs[0].display_name||q).slice(0,30))})
+   .catch(function(){toast('搜索服务连不上，请点地图选点或手动输入经纬度',3400)})
+   .then(function(){clearTimeout(timer);btn.disabled=false;btn.textContent='搜索'});
+}
+$('searchBtn').addEventListener('click',searchPlace);
+$('searchInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchPlace()}});
+/* ---- 设备状态 ---- */
+function api(q){return fetch(API+(q?'?'+q:''),{method:'GET',cache:'no-store'}).then(function(r){return r.json()})}
+function sane(lat,lon){return finite(lat)&&finite(lon)&&lat>=-85&&lat<=85&&lon>-179.9&&lon<179.9}
+function queryActive(showToast){
+  return api('action=query').then(function(d){
+    if(d&&d.success&&finite(Number(d.latitude))&&finite(Number(d.longitude))){
+      var lat=Number(d.latitude),lon=Number(d.longitude),acc=Number(d.accuracy)||25,radius=Number(d.randomRadius)||0;
+      accInput.value=acc;radiusInput.value=radius;
+      if(!sane(lat,lon)){setStatus('已保存的坐标异常（纬度 '+lat.toFixed(6)+'，经度 '+lon.toFixed(6)+'），多半是误选。请重新选点保存，或点「清除」恢复真实定位。','warn');return}
+      setSel(lat,lon,true);
+      setStatus('当前已保存：纬度 '+lat.toFixed(6)+'，经度 '+lon.toFixed(6)+'，精度 '+acc+' 米'+(radius>0?'，扰动 '+radius+' 米':'')+'。','ok');
+      if(showToast)toast('已读取当前坐标');
+    }else{setStatus('尚未设置坐标（透传模式：使用真实定位）。点地图选点后储存。','warn');if(showToast)toast('尚未设置坐标')}
+  }).catch(function(){setStatus('查询失败：请确认 App 代理已启动。','err');if(showToast)toast('查询失败')});
+}
+$('queryBtn').addEventListener('click',function(){queryActive(true)});
+$('saveBtn').addEventListener('click',function(){
+  var lat=parseNum(latInput),lon=parseNum(lonInput),acc=parseNum(accInput),radius=parseNum(radiusInput);
+  if(!finite(lat)||!finite(lon))return toast('请先点地图选点或填写经纬度');
+  if((lat<-90||lat>90)&&lon>=-90&&lon<=90&&lat>=-180&&lat<=180)return toast('经纬度疑似写反：纬度应在 -90~90，请交换两栏',3600);
+  if(lat<-90||lat>90)return toast('纬度必须在 -90 到 90 之间');
+  if(lon<-180||lon>180)return toast('经度必须在 -180 到 180 之间');
+  if(!sane(lat,lon))return toast('坐标太极端（接近极点/日期线），请重新选点',3400);
+  if(!finite(acc)||acc<=0)acc=25;acc=Math.max(1,Math.round(acc));
+  if(!finite(radius)||radius<0)radius=0;
+  var btn=$('saveBtn');btn.disabled=true;btn.textContent='储存中…';
+  api('lon='+encodeURIComponent(lon)+'&lat='+encodeURIComponent(lat)+'&acc='+encodeURIComponent(acc)+'&randomRadius='+encodeURIComponent(radius))
+   .then(function(d){
+     if(d&&d.success){setSel(Number(d.latitude),Number(d.longitude),false);
+       setStatus('已保存：纬度 '+Number(d.latitude).toFixed(6)+'，经度 '+Number(d.longitude).toFixed(6)+'，精度 '+acc+' 米。请按下方顺序刷新定位。','ok');toast('坐标已保存，下次定位生效')}
+     else{setStatus('保存失败：'+((d&&d.error)||'未知错误'),'err');toast('保存失败',3000)}
+   })
+   .catch(function(){setStatus('保存失败：无法连接代理服务。','err');toast('保存失败：网络错误',3000)})
+   .then(function(){btn.disabled=false;btn.textContent='储存到设备'});
+});
+/* 清除：不用 confirm()（App 内 WebView 不弹系统确认框，会点了没反应），改两段式按钮 */
+var clearArmed=false,clearTimer=null;
+$('clearBtn').addEventListener('click',function(){
+  var btn=$('clearBtn');
+  if(!clearArmed){clearArmed=true;btn.classList.add('armed');btn.textContent='再点一次，确认清除并恢复真实定位';
+    clearTimer=setTimeout(function(){clearArmed=false;btn.classList.remove('armed');btn.textContent='清除 / 恢复真实定位'},5000);return}
+  clearTimeout(clearTimer);clearArmed=false;btn.disabled=true;btn.textContent='清除中…';
+  api('action=clear').then(function(d){
+    if(d&&d.success){sel=null;latInput.value='';lonInput.value='';radiusInput.value=0;render();
+      return api('action=query').then(function(q){
+        if(q&&q.success)setStatus('清除未生效，仍有已保存坐标，请重试。','err');
+        else setStatus('已清除坐标：恢复真实定位（透传模式）。请按下方顺序刷新定位。','ok');
+        toast('已清除，恢复真实定位')});
     }
-    map = L.map('map', { zoomControl: true, attributionControl: true }).setView([DEFAULT_LAT, DEFAULT_LON], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
-    map.on('click', function (e) {
-      setInputs(e.latlng.lat, e.latlng.lng, 6);
-      updateMarker(false);
-    });
-    marker = L.marker([DEFAULT_LAT, DEFAULT_LON], { draggable: true }).addTo(map);
-    marker.on('dragend', function () {
-      var p = marker.getLatLng();
-      setInputs(p.lat, p.lng, 6);
-    });
-  }
-
-  function setInputs(lat, lon, digits) {
-    if (!finite(lat) || !finite(lon)) return;
-    if (lat < -90) lat = -90;
-    if (lat > 90) lat = 90;
-    if (lon < -180) lon = -180;
-    if (lon > 180) lon = 180;
-    latInput.value = digits ? Number(lat).toFixed(digits) : String(lat);
-    lonInput.value = digits ? Number(lon).toFixed(digits) : String(lon);
-  }
-
-  function updateMarker(moveView) {
-    var lat = parseNum(latInput);
-    var lon = parseNum(lonInput);
-    if (!hasMap || !marker || !finite(lat) || !finite(lon)) return;
-    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
-    marker.setLatLng([lat, lon]);
-    if (moveView) map.setView([lat, lon], Math.max(map.getZoom(), 14));
-  }
-
-  function clearMarker() {
-    if (!hasMap || !marker) return;
-    map.removeLayer(marker);
-    marker = null;
-  }
-
-  latInput.addEventListener('input', function () { updateMarker(false); });
-  lonInput.addEventListener('input', function () { updateMarker(false); });
-
-  function apiRequest(query) {
-    return fetch(API + (query ? '?' + query : ''), { method: 'GET', cache: 'no-store' })
-      .then(function (r) { return r.json(); });
-  }
-
-  function queryActive(showToast) {
-    setStatus('正在读取设备状态…', '');
-    return apiRequest('action=query')
-      .then(function (d) {
-        if (d && d.success && finite(Number(d.latitude)) && finite(Number(d.longitude))) {
-          var lat = Number(d.latitude), lon = Number(d.longitude);
-          var acc = Number(d.accuracy) || 25;
-          var radius = Number(d.randomRadius) || 0;
-          setInputs(lat, lon, 6);
-          accInput.value = acc;
-          radiusInput.value = radius;
-          updateMarker(true);
-          if (hasMap && map) map.setView([lat, lon], Math.max(map.getZoom(), 13));
-          setStatus('当前已保存：经度 ' + lon.toFixed(6) + '，纬度 ' + lat.toFixed(6) +
-            '，精度 ' + acc + ' 米' + (radius > 0 ? '，扰动 ' + radius + ' 米' : '') + '。', 'ok');
-          if (showToast) toast('已读取当前坐标');
-        } else {
-          setStatus('尚未设置坐标（透传模式：不改写定位响应，使用真实定位）。', 'warn');
-          if (showToast) toast('尚未设置坐标');
-        }
-      })
-      .catch(function () {
-        setStatus('查询失败：请确认选点页面与代理服务正常，且页面不是离线打开。', 'err');
-        if (showToast) toast('查询失败');
-      });
-  }
-
-  function save() {
-    var lat = parseNum(latInput);
-    var lon = parseNum(lonInput);
-    var acc = parseNum(accInput);
-    var radius = parseNum(radiusInput);
-    if (!finite(lat) || !finite(lon)) return toast('请先选择位置或填写经纬度');
-    if (lat < -90 || lat > 90) return toast('纬度必须在 -90 到 90 之间');
-    if (lon < -180 || lon > 180) return toast('经度必须在 -180 到 180 之间');
-    if (!finite(acc) || acc <= 0) acc = 25;
-    acc = Math.max(1, Math.round(acc));
-    if (!finite(radius) || radius < 0) radius = 0;
-
-    saveBtn.disabled = true;
-    saveBtn.textContent = '储存中…';
-    var params = 'lon=' + encodeURIComponent(lon) +
-      '&lat=' + encodeURIComponent(lat) +
-      '&acc=' + encodeURIComponent(acc) +
-      '&randomRadius=' + encodeURIComponent(radius);
-    apiRequest(params)
-      .then(function (d) {
-        if (d && d.success) {
-          accInput.value = acc;
-          radiusInput.value = radius;
-          setStatus('已保存：经度 ' + Number(lon).toFixed(6) + '，纬度 ' + Number(lat).toFixed(6) +
-            '，精度 ' + acc + ' 米' + (radius > 0 ? '，扰动 ' + radius + ' 米' : '') +
-            '。请按下方顺序刷新定位。', 'ok');
-          toast('坐标已保存，下次定位生效');
-        } else {
-          var msg = (d && d.error) ? d.error : '保存失败';
-          setStatus('保存失败：' + msg, 'err');
-          toast('保存失败：' + msg, 3200);
-        }
-      })
-      .catch(function () {
-        setStatus('保存失败：无法连接代理服务，请确认手机仍通过本代理上网。', 'err');
-        toast('保存失败：网络错误', 3200);
-      })
-      .then(function () {
-        saveBtn.disabled = false;
-        saveBtn.textContent = '储存到设备';
-      });
-  }
-
-  function clearSaved() {
-    if (!window.confirm('确定清除已保存的坐标，并恢复真实定位（透传模式）？')) return;
-    clearBtn.disabled = true;
-    apiRequest('action=clear')
-      .then(function (d) {
-        if (d && d.success) {
-          radiusInput.value = 0;
-          setStatus('已清除坐标：当前为透传模式，定位响应不再被改写。', 'ok');
-          toast('已清除，恢复真实定位');
-        } else {
-          var msg = (d && d.error) ? d.error : '清除失败';
-          setStatus('清除失败：' + msg, 'err');
-          toast('清除失败：' + msg, 3000);
-        }
-      })
-      .catch(function () {
-        setStatus('清除失败：无法连接代理服务。', 'err');
-        toast('清除失败：网络错误', 3000);
-      })
-      .then(function () { clearBtn.disabled = false; });
-  }
-
-  function searchPlace() {
-    var q = searchInput.value.trim();
-    if (!q) return toast('请输入要搜索的地点');
-    searchBtn.disabled = true;
-    searchBtn.textContent = '搜索中…';
-    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-CN,zh&q=' + encodeURIComponent(q))
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(function (results) {
-        if (!results || !results.length) return toast('未找到：' + q, 3000);
-        var p = results[0];
-        var lat = Number(p.lat), lon = Number(p.lon);
-        setInputs(lat, lon, 6);
-        updateMarker(false);
-        if (hasMap && map) map.setView([lat, lon], 15);
-        setStatus('已定位到：' + String(p.display_name || q).slice(0, 80), '');
-        toast('已选择：' + String(p.display_name || q).slice(0, 30));
-      })
-      .catch(function () {
-        toast('搜索失败，请检查网络或手动输入经纬度', 3000);
-      })
-      .then(function () {
-        searchBtn.disabled = false;
-        searchBtn.textContent = '搜索';
-      });
-  }
-
-  saveBtn.addEventListener('click', save);
-  queryBtn.addEventListener('click', function () { queryActive(true); });
-  clearBtn.addEventListener('click', clearSaved);
-  searchBtn.addEventListener('click', searchPlace);
-  searchInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); searchPlace(); }
-  });
-
-  initMap();
-  queryActive(false);
+    setStatus('清除失败：'+((d&&d.error)||'未知错误'),'err');toast('清除失败',3000);
+  }).catch(function(){setStatus('清除失败：无法连接代理服务。','err');toast('清除失败：网络错误',3000)})
+  .then(function(){btn.disabled=false;btn.classList.remove('armed');btn.textContent='清除 / 恢复真实定位'});
+});
+render();
+queryActive(false);
 })();
 </script>
 </body>
