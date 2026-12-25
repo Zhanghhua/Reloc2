@@ -1,0 +1,21 @@
+name: Reloc
+options:
+  bundleIdPrefix: com.zhanghhua
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  Reloc:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - framework: Frameworks/Relocmobile.xcframework
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zhanghhua.reloc
+        INFOPLIST_FILE: App/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
