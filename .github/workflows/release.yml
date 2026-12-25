@@ -1,6 +1,9 @@
 name: Publish IPA Release
 on:
   workflow_dispatch:
+  push:
+    branches: [ios-vpn]
+    paths: [".github/workflows/release.yml"]
 permissions:
   contents: write
   actions: read
