@@ -1,0 +1,39 @@
+name: Reloc
+options:
+  bundleIdPrefix: com.zhanghhua
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  Reloc:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - target: RelocTunnel
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zhanghhua.reloc
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Reloc.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+  RelocTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Tunnel
+    dependencies:
+      - framework: Frameworks/Relocmobile.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zhanghhua.reloc.tunnel
+        INFOPLIST_FILE: Tunnel/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Tunnel/RelocTunnel.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        SKIP_INSTALL: YES
