@@ -15,13 +15,13 @@ jobs:
         with:
           name: Reloc-unsigned-ipa
           path: wifi
-          run-id: 51816384792
+          run-id: 51835765422
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/download-artifact@v4
         with:
           name: Reloc-vpn-unsigned-ipa
           path: vpn
-          run-id: 51816724057
+          run-id: 51828543495
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Create release
         env:
@@ -29,28 +29,17 @@ jobs:
         run: |
           ls -la wifi vpn
           cat > notes.md <<'NOTES'
-          ## Reloc2 iOS 未签名 IPA（Wi-Fi 版 + VPN 版）
+          ## Reloc iOS套壳IPA v1.2（修复选点页）
 
-          本版修复 CFBundleExecutable 缺失导致的安装报错「应用未指定主可执行文件名」。
+          v1.2 修复选点页：地图空白问题改用高德瓦片、去掉国外 CDN；增加坐标校验；清除改为两段式；默认中心改为东莞并提供城市预设。
 
           两个附件都是**未签名 IPA**，不能直接安装，需自行签名后使用。
 
-          ### Reloc-unsigned.ipa（Wi-Fi 代理版）
-          - 免费 Apple ID 自签可用，**7 天到期**，到期需重新签名安装。
-          - 使用时在 Wi-Fi 设置里手动配置代理：服务器 127.0.0.1，端口 8463，认证关闭；选点页在 App 内打开。
-          - 仅 Wi-Fi 下生效，蜂窝网络不生效；App 切后台后代理可能中断，刷新定位期间请勿锁屏太久。
-          - 用完记得把 Wi-Fi 代理改回关闭。
+          ### 两个版本怎么选
+          - **Wi-Fi 版（Reloc-unsigned-ipa）**：免费自签可用（7 天有效期，需定期重签）。使用时在 Wi-Fi 设置里手动配置代理 127.0.0.1:8463。
+          - **VPN 版（Reloc-vpn-unsigned-ipa）**：含 Network Extension，需要付费开发者账号签名，或用巨魔（TrollStore）安装；免费自签装不了这一版。
 
-          ### Reloc-vpn-unsigned.ipa（VPN 版）
-          - 带 Packet Tunnel 扩展，不用手动改 Wi-Fi 代理，Wi-Fi 与蜂窝下都生效，扩展由系统常驻。
-          - 需要 NetworkExtension 权限（entitlement），**免费 Apple ID 自签带不了这个权限**，装得上但 VPN 起不来。
-          - 可用方式：付费开发者账号签名（需给 App ID 开 Network Extensions + App Groups），或巨魔 TrollStore 安装（系统版本需支持）。
-
-          ### 共同限制
-          - 仅修改 Wi-Fi / 基站网络定位，不是 GPS 定位。
-          - 本工具利用的漏洞（CVE-2026-114015）**自 iOS 27.3.1 起已被修复**，升级到 27.3.1 或更高版本后不可用；请勿升级系统。
-          - 仅限自己拥有或获授权的设备与网络使用。
-
-          源码分支：Wi-Fi 版在 ios-ipa 分支（ios/ 目录），VPN 版在 ios-vpn 分支（ios-vpn/ 目录）。
+          ### ⚠️ 重要提醒
+          巨魔所依赖的漏洞在 iOS 27.3.1 起已被修复。想用巨魔的设备请勿升级到 iOS 27.3.1 或更高版本，升级后将无法再使用巨魔安装。
           NOTES
-          gh release create ios-ipa-v1.1 wifi/Reloc-unsigned.ipa vpn/Reloc-vpn-unsigned.ipa --repo Zhanghhua/Reloc2 --target ios-vpn --title "Reloc iOS套壳IPA v1.1（修复安装报错）" --notes-file notes.md
+          gh release create ios-ipa-v1.2 --target ios-vpn --title "Reloc iOS套壳IPA v1.2（修复选点页）" --notes-file notes.md wifi/*.ipa vpn/*.ipa
